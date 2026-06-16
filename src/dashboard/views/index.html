@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>uptime-telegram — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.0/css/all.min.css" />
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background: #0f172a; }
+    .pulse-green { animation: pulseGreen 2s infinite; }
+    .pulse-red   { animation: pulseRed 1.5s infinite; }
+    @keyframes pulseGreen { 0%,100%{opacity:1} 50%{opacity:.6} }
+    @keyframes pulseRed   { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .card { backdrop-filter: blur(10px); }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #1e293b; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100">
+
+  <!-- ═══ HEADER ══════════════════════════════════════════════ -->
+  <header class="border-b border-slate-800 bg-slate-900/80 sticky top-0 z-50 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+          <i class="fas fa-satellite-dish text-white text-sm"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-white">uptime-telegram</h1>
+          <p class="text-xs text-slate-400">Real-time monitoring dashboard</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <span id="overall-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-700 text-slate-300">
+          Loading...
+        </span>
+        <span class="text-xs text-slate-500">
+          Last updated: <span id="last-updated">—</span>
+        </span>
+        <button onclick="refreshData()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition-colors">
+          <i id="refresh-icon" class="fas fa-sync-alt text-slate-400 text-sm"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8">
+
+    <!-- ═══ SUMMARY CARDS ══════════════════════════════════════ -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div class="bg-slate-800/60 card rounded-xl p-5 border border-slate-700">
+        <p class="text-xs text-slate-400 uppercase tracking-wider mb-1">Monitors</p>
+        <p id="stat-total" class="text-3xl font-bold text-white">—</p>
+      </div>
+      <div class="bg-emerald-900/30 card rounded-xl p-5 border border-emerald-800/50">
+        <p class="text-xs text-emerald-400 uppercase tracking-wider mb-1">Online</p>
+        <p id="stat-up" class="text-3xl font-bold text-emerald-400">—</p>
+      </div>
+      <div class="bg-red-900/30 card rounded-xl p-5 border border-red-800/50">
+        <p class="text-xs text-red-400 uppercase tracking-wider mb-1">Down</p>
+        <p id="stat-down" class="text-3xl font-bold text-red-400">—</p>
+      </div>
+      <div class="bg-blue-900/30 card rounded-xl p-5 border border-blue-800/50">
+        <p class="text-xs text-blue-400 uppercase tracking-wider mb-1">Avg Uptime</p>
+        <p id="stat-uptime" class="text-3xl font-bold text-blue-400">—</p>
+      </div>
+    </section>
+
+    <!-- ═══ MONITORS LIST ══════════════════════════════════════ -->
+    <section class="mb-8">
+      <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">
+        <i class="fas fa-eye mr-2"></i>Monitored Sites
+      </h2>
+      <div id="monitors-list" class="space-y-3">
+        <div class="bg-slate-800/40 rounded-xl p-6 text-center text-slate-500">
+          <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+          <p>Loading monitors...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ INCIDENTS ══════════════════════════════════════════ -->
+    <section>
+      <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">
+        <i class="fas fa-exclamation-triangle mr-2"></i>Recent Incidents
+      </h2>
+      <div class="bg-slate-800/40 rounded-xl border border-slate-700 overflow-hidden">
+        <table class="w-full">
+          <thead>
+            <tr class="border-b border-slate-700 bg-slate-800/60">
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Site</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Started</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Duration</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Reason</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Status</th>
+            </tr>
+          </thead>
+          <tbody id="incidents-table">
+            <tr>
+              <td colspan="5" class="px-4 py-6 text-center text-slate-500">
+                <i class="fas fa-check-circle text-emerald-500 mr-2"></i>No incidents recorded yet
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══ FOOTER ══════════════════════════════════════════════ -->
+  <footer class="max-w-7xl mx-auto px-4 py-6 mt-8 border-t border-slate-800 text-center text-xs text-slate-600">
+    uptime-telegram v1.0.0 — 
+    <a href="https://www.npmjs.com/package/uptime-telegram" class="hover:text-blue-400 transition-colors" target="_blank">
+      npm
+    </a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/yourusername/uptime-telegram" class="hover:text-blue-400 transition-colors" target="_blank">
+      GitHub
+    </a>
+  </footer>
+
+  <!-- ═══ SCRIPTS ══════════════════════════════════════════════ -->
+  <script>
+    const API_BASE = '/api';
+    let refreshInterval = null;
+
+    // ── Helpers ────────────────────────────────────────────────
+
+    function formatDuration(ms) {
+      if (!ms) return '—';
+      if (ms < 1000)      return `${ms}ms`;
+      if (ms < 60000)     return `${(ms/1000).toFixed(1)}s`;
+      if (ms < 3600000)   return `${Math.floor(ms/60000)}m ${Math.floor((ms%60000)/1000)}s`;
+      return `${Math.floor(ms/3600000)}h ${Math.floor((ms%3600000)/60000)}m`;
+    }
+
+    function formatTime(isoString) {
+      if (!isoString) return '—';
+      return new Date(isoString).toLocaleString();
+    }
+
+    function stripProtocol(url) {
+      return url.replace(/^https?:\/\//, '');
+    }
+
+    // ── Data Loading ───────────────────────────────────────────
+
+    async function loadData() {
+      try {
+        const [summaryRes, monitorsRes, incidentsRes] = await Promise.all([
+          fetch(`${API_BASE}/summary`),
+          fetch(`${API_BASE}/status`),
+          fetch(`${API_BASE}/incidents`),
+        ]);
+
+        const summary   = await summaryRes.json();
+        const monitors  = await monitorsRes.json();
+        const incidents = await incidentsRes.json();
+
+        renderSummary(summary.summary);
+        renderMonitors(monitors.monitors);
+        renderIncidents(incidents.incidents);
+
+        document.getElementById('last-updated').textContent = new Date().toLocaleTimeString();
+      } catch (err) {
+        console.error('Failed to load data:', err);
+      }
+    }
+
+    // ── Renderers ─────────────────────────────────────────────
+
+    function renderSummary(s) {
+      document.getElementById('stat-total').textContent  = s.totalMonitors;
+      document.getElementById('stat-up').textContent     = s.upMonitors;
+      document.getElementById('stat-down').textContent   = s.downMonitors;
+      document.getElementById('stat-uptime').textContent = s.avgUptime + '%';
+
+      const badge = document.getElementById('overall-badge');
+      if (s.downMonitors === 0) {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-900/50 text-emerald-400';
+        badge.textContent = '✅ All Systems Operational';
+      } else if (s.downMonitors < s.totalMonitors) {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-yellow-900/50 text-yellow-400';
+        badge.textContent = `⚠️ ${s.downMonitors} Site${s.downMonitors > 1 ? 's' : ''} Down`;
+      } else {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-red-900/50 text-red-400 pulse-red';
+        badge.textContent = '🔴 Major Outage';
+      }
+    }
+
+    function renderMonitors(monitors) {
+      const container = document.getElementById('monitors-list');
+      const entries = Object.entries(monitors);
+
+      if (entries.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-800/40 rounded-xl p-6 text-center text-slate-500">
+            <i class="fas fa-satellite-dish text-2xl mb-2"></i>
+            <p>No monitors configured yet.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = entries.map(([url, mon]) => {
+        const isDown      = mon.state === 'down';
+        const isUnknown   = mon.state === 'unknown';
+        const stateColor  = isDown ? 'red' : isUnknown ? 'slate' : 'emerald';
+        const stateIcon   = isDown ? 'fa-circle-xmark' : isUnknown ? 'fa-circle-question' : 'fa-circle-check';
+        const stateText   = isDown ? 'DOWN' : isUnknown ? 'UNKNOWN' : 'UP';
+        const dotClass    = isDown ? 'bg-red-500 pulse-red' : isUnknown ? 'bg-slate-500' : 'bg-emerald-500 pulse-green';
+
+        return `
+          <div class="bg-slate-800/60 rounded-xl p-5 border ${isDown ? 'border-red-800/50' : 'border-slate-700'} card">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="flex-shrink-0 w-3 h-3 rounded-full ${dotClass}"></span>
+                <div class="min-w-0">
+                  <a href="${url}" target="_blank" 
+                     class="text-white font-semibold hover:text-blue-400 transition-colors truncate block">
+                    ${stripProtocol(url)}
+                  </a>
+                  <p class="text-xs text-slate-500 mt-0.5">
+                    ${mon.totalChecks} checks · Started ${formatTime(mon.startedAt)}
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-4 flex-shrink-0 ml-4">
+                <div class="text-right hidden sm:block">
+                  <p class="text-xs text-slate-500">Uptime</p>
+                  <p class="font-bold ${isDown ? 'text-red-400' : 'text-emerald-400'}">${mon.uptime}%</p>
+                </div>
+                <div class="text-right hidden sm:block">
+                  <p class="text-xs text-slate-500">Latency</p>
+                  <p class="font-bold text-blue-400">${mon.avgLatency || '—'}ms</p>
+                </div>
+                <div class="text-right">
+                  <p class="text-xs text-slate-500">Incidents</p>
+                  <p class="font-bold ${mon.incidents.length > 0 ? 'text-yellow-400' : 'text-slate-400'}">
+                    ${mon.incidents.length}
+                  </p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-${stateColor}-900/50 text-${stateColor}-400">
+                  <i class="fas ${stateIcon} mr-1"></i>${stateText}
+                </span>
+              </div>
+            </div>
+            ${mon.lastCheck ? `
+            <div class="mt-3 pt-3 border-t border-slate-700/50 flex flex-wrap gap-4 text-xs text-slate-500">
+              <span><i class="fas fa-clock mr-1"></i>Last check: ${formatTime(mon.lastCheck.checkedAt)}</span>
+              <span><i class="fas fa-tachometer-alt mr-1"></i>${mon.lastCheck.latency}ms</span>
+              ${mon.lastCheck.statusCode ? `<span><i class="fas fa-tag mr-1"></i>HTTP ${mon.lastCheck.statusCode}</span>` : ''}
+              ${mon.consecutiveFails > 0 ? `<span class="text-red-400"><i class="fas fa-times-circle mr-1"></i>${mon.consecutiveFails} consecutive failures</span>` : ''}
+            </div>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function renderIncidents(incidents) {
+      const tbody = document.getElementById('incidents-table');
+      if (!incidents || incidents.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="px-4 py-6 text-center text-slate-500">
+              <i class="fas fa-check-circle text-emerald-500 mr-2"></i>No incidents recorded yet
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = incidents.slice(0, 20).map((inc) => {
+        const isOpen = !inc.endedAt;
+        return `
+          <tr class="border-b border-slate-700/50 hover:bg-slate-700/20 transition-colors">
+            <td class="px-4 py-3 text-sm">
+              <a href="${inc.url}" target="_blank" class="text-blue-400 hover:underline">
+                ${stripProtocol(inc.url)}
+              </a>
+            </td>
+            <td class="px-4 py-3 text-sm text-slate-300">${formatTime(inc.startedAt)}</td>
+            <td class="px-4 py-3 text-sm ${isOpen ? 'text-red-400 font-semibold' : 'text-slate-300'}">
+              ${isOpen ? '🔴 Ongoing' : formatDuration(inc.duration)}
+            </td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 bg-slate-700 rounded text-xs text-slate-300 font-mono">
+                ${inc.reason ?? 'UNKNOWN'}
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${
+                isOpen
+                  ? 'bg-red-900/50 text-red-400'
+                  : 'bg-emerald-900/50 text-emerald-400'
+              }">
+                ${isOpen ? 'Active' : 'Resolved'}
+              </span>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    // ── Refresh ────────────────────────────────────────────────
+
+    async function refreshData() {
+      const icon = document.getElementById('refresh-icon');
+      icon.classList.add('fa-spin');
+      await loadData();
+      setTimeout(() => icon.classList.remove('fa-spin'), 500);
+    }
+
+    // ── Auto-refresh every 30s ─────────────────────────────────
+
+    loadData();
+    refreshInterval = setInterval(loadData, 30_000);
+  </script>
+</body>
+</html>

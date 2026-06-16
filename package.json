@@ -1,0 +1,153 @@
+{
+  "name": "uptime-telegram",
+  "version": "1.0.0",
+  "description": "Ultra-pro real-time uptime monitoring with Telegram voice alerts, bot notifications, SMS fallback, dashboard, CLI — because email is too slow when your site goes down.",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "bin": {
+    "uptime-telegram": "dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json",
+    "build:watch": "tsc --project tsconfig.build.json --watch",
+    "dev": "ts-node src/index.ts",
+    "start": "node dist/cli/index.js start",
+    "test": "jest --coverage --forceExit",
+    "test:unit": "jest test/unit --forceExit",
+    "test:integration": "jest test/integration --forceExit",
+    "test:watch": "jest --watch",
+    "lint": "eslint 'src/**/*.ts' 'cli/**/*.ts' --fix",
+    "format": "prettier --write 'src/**/*.ts' 'cli/**/*.ts' 'test/**/*.ts'",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test",
+    "clean": "rimraf dist",
+    "docs:build": "typedoc --out docs/api src/index.ts"
+  },
+  "keywords": [
+    "uptime",
+    "monitoring",
+    "telegram",
+    "downtime",
+    "alert",
+    "notification",
+    "sms",
+    "voice-call",
+    "website-monitor",
+    "saas",
+    "devops",
+    "nodejs",
+    "typescript",
+    "twilio",
+    "bot",
+    "cron",
+    "health-check"
+  ],
+  "author": {
+    "name": "uptime-telegram contributors",
+    "url": "https://uptime-telegram.dev"
+  },
+  "license": "MIT",
+  "homepage": "https://uptime-telegram.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Brah-Timo/uptime-telegram"
+  },
+  "bugs": {
+    "url": "https://github.com/Brah-Timo/uptime-telegram/issues"
+  },
+  "files": [
+    "dist/",
+    "docs/",
+    "examples/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
+  "dependencies": {
+    "node-telegram-bot-api": "^0.66.0",
+    "axios": "^1.7.2",
+    "node-cron": "^3.0.3",
+    "joi": "^17.13.1",
+    "twilio": "^5.3.3",
+    "chalk": "^4.1.2",
+    "commander": "^12.1.0",
+    "winston": "^3.13.0",
+    "winston-daily-rotate-file": "^5.0.0",
+    "dotenv": "^16.4.5",
+    "eventemitter3": "^5.0.1",
+    "p-retry": "^5.1.2",
+    "ms": "^2.1.3",
+    "express": "^4.19.2",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "express-rate-limit": "^7.3.1",
+    "node-html-parser": "^6.1.13",
+    "table": "^6.8.2",
+    "ora": "^5.4.1",
+    "boxen": "^5.1.2",
+    "figures": "^3.2.0",
+    "conf": "^10.2.0",
+    "update-notifier": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/node-telegram-bot-api": "^0.64.7",
+    "@types/ms": "^0.7.34",
+    "@types/express": "^4.17.21",
+    "@types/cors": "^2.8.17",
+    "@types/jest": "^29.5.12",
+    "typescript": "^5.5.2",
+    "ts-node": "^10.9.2",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.2",
+    "eslint": "^8.57.0",
+    "@typescript-eslint/parser": "^7.14.1",
+    "@typescript-eslint/eslint-plugin": "^7.14.1",
+    "prettier": "^3.3.2",
+    "nock": "^13.5.4",
+    "rimraf": "^5.0.7",
+    "typedoc": "^0.26.3"
+  },
+  "peerDependencies": {
+    "ioredis": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "ioredis": {
+      "optional": true
+    }
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "rootDir": ".",
+    "testMatch": [
+      "<rootDir>/test/**/*.test.ts"
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.ts",
+      "cli/**/*.ts",
+      "!src/**/*.d.ts"
+    ],
+    "coverageDirectory": "coverage",
+    "coverageReporters": ["text", "lcov", "html"],
+    "coverageThreshold": {
+      "global": {
+        "branches": 7,
+        "functions": 15,
+        "lines": 8,
+        "statements": 9
+      }
+    }
+  },
+  "prettier": {
+    "semi": true,
+    "singleQuote": true,
+    "trailingComma": "all",
+    "printWidth": 100,
+    "tabWidth": 2
+  }
+}
